@@ -85,6 +85,13 @@ type BaseConfig struct {
 	AudioTempoController          AudioTempoController                `yaml:"audio_tempo_controller"`             // audio tempo controller
 	TestOverrides                 TestOverrides                       `yaml:"test_overrides"`                     // set of config overrides for testing purposes
 
+	// mehrab: TrackOpusPassthrough writes a v1 track egress (StartTrackEgress to a
+	// file) of an Opus track without decoding and re-encoding it, as v2 media
+	// egress with the PASSTHROUGH preset does. Upstream had this for v1 too
+	// (#1450) and then limited it to v2 (#1491) to keep v1 output unchanged.
+	// Off by default, so a node opts in from egress.yaml.
+	TrackOpusPassthrough bool `yaml:"track_opus_passthrough"`
+
 	// LoggerTee duplicates the log stream InitLogger builds. Set it before
 	// InitLogger; the zero value is a no-op.
 	LoggerTee zaputil.Tee `yaml:"-"`

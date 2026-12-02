@@ -1147,7 +1147,8 @@ func (p *PipelineConfig) OpusPassthrough(mimeType types.MimeType) bool {
 	if mimeType != types.MimeTypeOpus {
 		return false
 	}
-	return p.TrackPreserving() || p.Passthrough && p.RequestType == types.RequestTypeMedia && p.GetFileConfig() != nil
+	return p.TrackPreserving() || p.Passthrough && p.GetFileConfig() != nil &&
+		(p.RequestType == types.RequestTypeMedia || p.TrackOpusPassthrough && p.RequestType == types.RequestTypeTrack)
 }
 
 // TrackPreserving reports whether each track is written to its own MCAP channel instead of being mixed

@@ -464,6 +464,30 @@ func TestOpusPassthrough(t *testing.T) {
 	}
 }
 
+func TestTrackOpusPassthrough(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		optIn    bool
+		reqType  types.RequestType
+		expected bool
+	}{
+		{"v1 track re-encodes by default", false, types.RequestTypeTrack, false},
+		{"v1 track passes through when opted in", true, types.RequestTypeTrack, true},
+		{"opt-in leaves room composite mixed", true, types.RequestTypeRoomComposite, false},
+		{"v2 media passes through either way", false, types.RequestTypeMedia, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			p := &PipelineConfig{
+				BaseConfig:  BaseConfig{TrackOpusPassthrough: test.optIn},
+				Passthrough: true,
+				RequestType: test.reqType,
+				Outputs:     map[types.EgressType][]OutputConfig{types.EgressTypeFile: {&FileConfig{}}},
+			}
+			require.Equal(t, test.expected, p.OpusPassthrough(types.MimeTypeOpus))
+		})
+	}
+}
+
 func TestMediaAudioValidation(t *testing.T) {
 	tmpDir := t.TempDir()
 	defaultOut := &livekit.Output{Config: &livekit.Output_File{File: &livekit.FileOutput{Filepath: tmpDir + "/out"}}}
