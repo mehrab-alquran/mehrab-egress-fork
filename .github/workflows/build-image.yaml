@@ -74,9 +74,11 @@ jobs:
           platforms: linux/amd64
           # The branch name, so each base gets its own tag (v1.14.1-weighted,
           # which cpx62 runs, was built from the old main and stays as it is).
+          # The repo moved to the mehrab-alquran org; its token cannot push to the
+          # old ghcr.io/dev-ahmedhany path (that package keeps the older tags).
           tags: |
-            ghcr.io/dev-ahmedhany/mehrab-egress-fork:${{ github.ref_name }}
-            ghcr.io/dev-ahmedhany/mehrab-egress-fork:sha-${{ github.sha }}
+            ghcr.io/mehrab-alquran/mehrab-egress-fork:${{ github.ref_name }}
+            ghcr.io/mehrab-alquran/mehrab-egress-fork:sha-${{ github.sha }}
           build-args: |
             GSTVERSION=${{ steps.gst-version.outputs.version }}
             TEMPLATE_TAG=${{ steps.template-tag.outputs.template_tag }}
