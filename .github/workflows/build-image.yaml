@@ -6,7 +6,7 @@ name: Build image
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'upstream-*']
 
 permissions:
   contents: read
@@ -24,6 +24,27 @@ jobs:
           df -h /
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Upstream pins GStreamer once, in .gst-version; the Dockerfile's base
+      # images need it as GSTVERSION.
+      - name: Resolve GStreamer version
+        id: gst-version
+        run: |
+          version=$(cat .gst-version)
+          if [ -z "$version" ]; then echo ".gst-version is empty" >&2; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Our config changes (affinity_weight, track_opus_passthrough), tested in
+      # the same GStreamer dev image the build uses (cgo needs its headers).
+      - name: Config unit tests
+        run: |
+          docker run --rm -v "$PWD":/workspace -w /workspace \
+            -e GOVER="$(cat .go-version)" \
+            livekit/gstreamer:${{ steps.gst-version.outputs.version }}-dev \
+            bash -c 'set -e
+              wget -qO /tmp/go.tar.gz "https://go.dev/dl/go${GOVER}.linux-amd64.tar.gz"
+              tar -C /usr/local -xzf /tmp/go.tar.gz
+              GOTOOLCHAIN=local /usr/local/go/bin/go test ./pkg/config/ -run "Opus|Passthrough" -count=1 -v'
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
@@ -51,9 +72,12 @@ jobs:
           file: ./build/egress/Dockerfile
           push: true
           platforms: linux/amd64
+          # The branch name, so each base gets its own tag (v1.14.1-weighted,
+          # which cpx62 runs, was built from the old main and stays as it is).
           tags: |
-            ghcr.io/dev-ahmedhany/mehrab-egress-fork:v1.14.1-weighted
+            ghcr.io/dev-ahmedhany/mehrab-egress-fork:${{ github.ref_name }}
             ghcr.io/dev-ahmedhany/mehrab-egress-fork:sha-${{ github.sha }}
           build-args: |
+            GSTVERSION=${{ steps.gst-version.outputs.version }}
             TEMPLATE_TAG=${{ steps.template-tag.outputs.template_tag }}
             SECURITY_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
